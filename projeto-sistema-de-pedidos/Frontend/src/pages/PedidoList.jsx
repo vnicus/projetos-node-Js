@@ -36,21 +36,29 @@ export default function PedidoList() {
         fetch();
     }, [])
 
-    // Helper para formatar status para exibição
+    // Helper para formatar status de entrega na options no HTML
     const formatStatus = (s) => {
+
         if (!s) return '';
+
         return String(s).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
     };
 
-    // Opções de status disponíveis extraídas dos pedidos carregados
+    // Extrai as opções de status de entrega
     const statusOptions = Array.from(
-        new Set(pedido.map((p) => p.status_pedido || p.status_entrega).filter(Boolean))
+
+        new Set(pedido.map((p) => p.status_entrega).filter(Boolean))
+
     );
 
     // Lista de pedidos exibida com base no filtro selecionado
     const displayedPedidos = pedido.filter((p) => {
-        const s = p.status_pedido || p.status_entrega || '';
+
+        const s = p.status_entrega || '';
+
         return filterStatus === 'all' ? true : s === filterStatus;
+
     });
 
     const handleDelete = async (id) => {
@@ -58,28 +66,39 @@ export default function PedidoList() {
         if (!window.confirm('Deseja remover o pedido?')) return;
 
         try {
+
             setLoading(true);
 
             const res = await deletePedido(id);
 
             // Se a API devolve sucesso (2xx) removemos localmente; caso contrário lançamos erro
             if (res && (res.status >= 200 && res.status < 300)) {
+
                 setPedido((prev) => prev.filter((p) => p._id !== id));
+
             } else {
+
                 throw new Error('Falha ao deletar pedido');
+
             }
 
         } catch (err) {
+
             console.error('Erro ao deletar pedido:', err);
             setError(err?.message || 'Erro ao deletar pedido');
+
         } finally {
+
             setLoading(false);
+
         }
 
     };
 
     const handleChangeStatus = async (id) => {
+
         try {
+
             setLoading(true);
             setError(null);
 
@@ -87,15 +106,15 @@ export default function PedidoList() {
             if (!pedidoAtual) return;
 
             const raw = (pedidoAtual.status_entrega || '').toString();
-            const current = raw.toLowerCase().replace(/[\s-]/g, '_').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 
             let novoStatus;
-            if (current === 'pendente') novoStatus = 'em_transito';
-            else if (current === 'em_transito') novoStatus = 'entregue';
-            else if (current === 'entregue') return;
+
+            if (raw === 'pendente') novoStatus = 'em_transito';
+            else if (raw === 'em_transito') novoStatus = 'entregue';
+            else if (raw === 'entregue') return;
             else novoStatus = 'em_transito';
 
-            // Envia ambos os campos para cobrir contratos diferentes do backend
             const payload = { status_entrega: novoStatus };
 
             const res = await changeStatus(id, payload);
